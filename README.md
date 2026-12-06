@@ -1,5 +1,5 @@
 # taskflow-api
-A production-style task management REST API built with Python, FastAPI, PostgreSQL and Docker.
+A task management REST API built with Python, FastAPI, PostgreSQL and Podman/Docker Compose.
 
 ## Local PostgreSQL with Podman
 
@@ -16,21 +16,49 @@ The repository includes a Compose file for PostgreSQL. `podman compose` requires
 brew install podman-compose
 ```
 
-Then start the database with:
+Copy `.env.example` to `.env` for local development, then build and start PostgreSQL:
 
 ```sh
-podman compose up -d db
+cp .env.example .env
+podman compose up -d --build db
 podman compose ps
 ```
 
-PostgreSQL is available on `localhost:5432`. The defaults are database `taskflow`, user `taskflow`, and password `taskflow-local`. To change them, set `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in your local `.env` file; `.env.example` lists the development defaults. The port is bound to localhost, and database files persist in the `postgres_data` volume.
+PostgreSQL is available on `localhost:5432`. The development defaults are database `taskflow`, user `taskflow`, and password `taskflow-local`. The database port is bound to localhost, and data persists in the `postgres_data` volume.
 
-Stop the container without deleting database data:
+Apply migrations, then start the API:
 
 ```sh
-podman compose down
+podman compose run --rm api alembic upgrade head
+podman compose up --build -d api
 ```
 
-To delete the database and its stored data, run `podman compose down -v`.
+The API is available at `http://localhost:8000`; `/health` is a liveness check and `/ready` checks database connectivity. Tasks are stored in PostgreSQL.
 
-**Note:** The API currently uses an in-memory task repository, so starting PostgreSQL does not yet make API tasks persistent. The database connection and a PostgreSQL-backed repository still need to be implemented.
+Stop the containers without deleting database data with `podman compose down`. To delete the database and its stored data, run `podman compose down -v`.
+
+## Database migrations
+
+For local development outside containers, install dependencies and apply migrations while PostgreSQL is running:
+
+```sh
+pip install -r requirements.txt
+alembic upgrade head
+```
+
+Use `alembic current` to check the applied revision. Create a migration when the SQLAlchemy models change:
+
+```sh
+alembic revision --autogenerate -m "describe the schema change"
+alembic upgrade head
+```
+
+Run migrations once as a release/deployment step before starting new API instances. Do not have every API worker independently run migrations at startup.
+
+## Deployment configuration
+
+The Compose setup is for local development. For production, build the included Dockerfile and deploy the API image with a managed PostgreSQL database. Set `ENVIRONMENT=production`, `DEBUG=false`, and provide `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and a strong `POSTGRES_PASSWORD` through the platform's secret/configuration manager. Production settings reject debug mode, localhost database hosts, and the local development password. Do not use the example credentials or commit `.env`.
+
+The API container runs as a non-root user and has a `/ready` health check. `requirements.txt` pins runtime dependencies; install `requirements-dev.txt` to run the test suite with `pytest`.
+
+The task endpoints do not currently implement authentication or authorization. Do not expose this API to untrusted networks until access control is added or enforced by a trusted gateway.

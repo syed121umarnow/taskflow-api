@@ -1,0 +1,4 @@
+mkdir -p app/core
+touch app/core/__init__.py
+touch app/core/config.py
+touch app/core/logging.py
