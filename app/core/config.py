@@ -4,6 +4,7 @@ from functools import lru_cache
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
+import os
 
 
 class Settings(BaseSettings):
@@ -16,11 +17,23 @@ class Settings(BaseSettings):
 
     LOG_LEVEL: str = "INFO"
 
-    POSTGRES_HOST: str = "127.0.0.1"
-    POSTGRES_PORT: int = 5432
-    POSTGRES_DB: str = "taskflow"
-    POSTGRES_USER: str = "taskflow"
-    POSTGRES_PASSWORD: str = "taskflow-local"
+    # POSTGRES_HOST: str = "127.0.0.1"
+    # POSTGRES_PORT: int = 5432
+    # POSTGRES_DB: str = "taskflow"
+    # POSTGRES_USER: str = "taskflow"
+    # POSTGRES_PASSWORD: str = "taskflow-local"
+
+
+
+    POSTGRES_HOST: str = os.getenv("POSTGRES_HOST")
+    POSTGRES_PORT: int = int(os.getenv("POSTGRES_PORT") or 5432)
+    POSTGRES_DB: str = os.getenv("POSTGRES_DB")
+    POSTGRES_USER: str = os.getenv("POSTGRES_USER")
+    POSTGRES_PASSWORD: str = os.getenv("POSTGRES_PASSWORD")
+
+
+
+    
 
     @model_validator(mode="after")
     def validate_production_settings(self) -> "Settings":
