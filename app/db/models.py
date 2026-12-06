@@ -21,6 +21,11 @@ class TaskRecord(Base):
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(String(2000))
     status: Mapped[str] = mapped_column(

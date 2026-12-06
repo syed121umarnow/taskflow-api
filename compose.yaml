@@ -3,9 +3,9 @@ services:
     image: docker.io/library/postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-taskflow}
-      POSTGRES_USER: ${POSTGRES_USER:-taskflow}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskflow-local}
+      POSTGRES_DB: ${LOCAL_POSTGRES_DB:-taskflow}
+      POSTGRES_USER: ${LOCAL_POSTGRES_USER:-taskflow}
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-taskflow-local}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
@@ -25,9 +25,11 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
-      POSTGRES_DB: ${POSTGRES_DB:-taskflow}
-      POSTGRES_USER: ${POSTGRES_USER:-taskflow}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskflow-local}
+      POSTGRES_DB: ${LOCAL_POSTGRES_DB:-taskflow}
+      POSTGRES_USER: ${LOCAL_POSTGRES_USER:-taskflow}
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:-taskflow-local}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

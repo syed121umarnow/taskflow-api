@@ -24,16 +24,16 @@ podman compose up -d --build db
 podman compose ps
 ```
 
-PostgreSQL is available on `localhost:5432`. The development defaults are database `taskflow`, user `taskflow`, and password `taskflow-local`. The database port is bound to localhost, and data persists in the `postgres_data` volume.
+PostgreSQL is available on `localhost:5432`. Compose uses `LOCAL_POSTGRES_DB`, `LOCAL_POSTGRES_USER`, and `LOCAL_POSTGRES_PASSWORD` (defaulting to the local `taskflow` credentials), separate from any hosted database `POSTGRES_*` settings. The database port is bound to localhost, and data persists in the `postgres_data` volume.
 
-Apply migrations, then start the API:
+Add your Supabase project URL to `.env` as `SUPABASE_URL`, apply migrations, then start the API:
 
 ```sh
 podman compose run --rm api alembic upgrade head
 podman compose up --build -d api
 ```
 
-The API is available at `http://localhost:8000`; `/health` is a liveness check and `/ready` checks database connectivity. Tasks are stored in PostgreSQL.
+The API is available at `http://localhost:8000`; `/health` is a liveness check and `/ready` checks database connectivity. Tasks are stored in PostgreSQL and scoped to the Supabase user in the bearer token. Set `SUPABASE_URL` in `.env` before using task endpoints; `SUPABASE_JWKS_URL` is optional.
 
 Stop the containers without deleting database data with `podman compose down`. To delete the database and its stored data, run `podman compose down -v`.
 
@@ -46,7 +46,19 @@ pip install -r requirements.txt
 alembic upgrade head
 ```
 
-Use `alembic current` to check the applied revision. Create a migration when the SQLAlchemy models change:
+Use `alembic current` to check the applied revision. If the task table is empty, the task-owner migration runs with:
+
+```sh
+alembic upgrade head
+```
+
+If existing tasks need the owner migration, first identify the Supabase user's UUID who should own those rows, then run:
+
+```sh
+alembic -x owner_uuid=YOUR_SUPABASE_USER_UUID upgrade head
+```
+
+The migration intentionally fails rather than assigning existing tasks to a made-up owner. Create a migration when the SQLAlchemy models change:
 
 ```sh
 alembic revision --autogenerate -m "describe the schema change"
@@ -57,8 +69,8 @@ Run migrations once as a release/deployment step before starting new API instanc
 
 ## Deployment configuration
 
-The Compose setup is for local development. For production, build the included Dockerfile and deploy the API image with a managed PostgreSQL database. Set `ENVIRONMENT=production`, `DEBUG=false`, and provide `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and a strong `POSTGRES_PASSWORD` through the platform's secret/configuration manager. Production settings reject debug mode, localhost database hosts, and the local development password. Do not use the example credentials or commit `.env`.
+The Compose setup is for local development. For production, build the included Dockerfile and deploy the API image with a managed PostgreSQL database. Set `ENVIRONMENT=production`, `DEBUG=false`, `SUPABASE_URL`, and provide `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and a strong `POSTGRES_PASSWORD` through the platform's secret/configuration manager. Production settings reject debug mode, localhost database hosts, and the local development password. Do not use the example credentials or commit `.env`.
 
 The API container runs as a non-root user and has a `/ready` health check. `requirements.txt` pins runtime dependencies; install `requirements-dev.txt` to run the test suite with `pytest`.
 
-The task endpoints do not currently implement authentication or authorization. Do not expose this API to untrusted networks until access control is added or enforced by a trusted gateway.
+Every task endpoint requires a valid Supabase access token. The task owner is taken from the verified token subject; clients cannot choose or change `user_id` in task request bodies.

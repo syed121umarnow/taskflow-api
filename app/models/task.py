@@ -14,6 +14,7 @@ class TaskStatus(str, Enum):
 @dataclass
 class Task:
     id: UUID
+    user_id: UUID
     title: str
     description: str | None
     status: TaskStatus
@@ -23,6 +24,7 @@ class Task:
     @classmethod
     def create(
         cls,
+        user_id: UUID,
         title: str,
         description: str | None = None,
         status: TaskStatus = TaskStatus.PENDING,
@@ -31,6 +33,7 @@ class Task:
 
         return cls(
             id=uuid4(),
+            user_id=user_id,
             title=title,
             description=description,
             status=status,

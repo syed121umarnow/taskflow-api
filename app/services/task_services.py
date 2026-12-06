@@ -13,11 +13,13 @@ class TaskService:
 
     def create_task(
         self,
+        user_id: UUID,
         title: str,
         description: str | None,
         status: TaskStatus,
     ) -> Task:
         task = Task.create(
+            user_id=user_id,
             title=title,
             description=description,
             status=status,
@@ -25,26 +27,28 @@ class TaskService:
 
         return self.repository.create(task)
 
-    def get_task(self, task_id: UUID) -> Task | None:
-        return self.repository.get_by_id(task_id)
+    def get_task(self, task_id: UUID, user_id: UUID) -> Task | None:
+        return self.repository.get_by_id(task_id, user_id)
 
-    def get_all_tasks(self) -> list[Task]:
-        return self.repository.get_all()
+    def get_all_tasks(self, user_id: UUID) -> list[Task]:
+        return self.repository.get_all(user_id)
 
     def update_task(
         self,
         task_id: UUID,
+        user_id: UUID,
         title: str,
         description: str | None,
         status: TaskStatus,
     ) -> Task | None:
-        existing_task = self.repository.get_by_id(task_id)
+        existing_task = self.repository.get_by_id(task_id, user_id)
 
         if existing_task is None:
             return None
 
         updated_task = Task(
             id=existing_task.id,
+            user_id=existing_task.user_id,
             title=title,
             description=description,
             status=status,
@@ -54,5 +58,5 @@ class TaskService:
 
         return self.repository.update(updated_task)
 
-    def delete_task(self, task_id: UUID) -> bool:
-        return self.repository.delete(task_id)
+    def delete_task(self, task_id: UUID, user_id: UUID) -> bool:
+        return self.repository.delete(task_id, user_id)
